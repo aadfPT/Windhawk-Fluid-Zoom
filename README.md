@@ -20,6 +20,7 @@ A smooth, system-wide screen magnifier for Windows with touchpad pinch gestures 
 | Reset Zoom | `Esc` |
 
 ## Settings Explained
+<img width="1920" height="1200" alt="Screenshot (616)" src="https://github.com/user-attachments/assets/bbe4eb57-9e51-4d8c-9d17-f34f684541f5" />
 
 **Modifier Key**
 The keyboard key required to activate the zoom controls. Options include Alt or Shift.
@@ -55,33 +56,3 @@ If you like this mod, please star it on GitHub!
 If you experience any issues, please open a ticket here: [GitHub Issues](https://github.com/gauravrocks009/Windhawk-Fluid-Zoom/issues)
 
 Check out other amazing projects: [gauravrocks009 on GitHub](https://github.com/gauravrocks009)
-*/
-// ==/WindhawkModReadme==
-
-// ==WindhawkModSettings==
-/*
-- modifierKey: alt
-  $name: Modifier Key
-  $description: Hold this key while scrolling to zoom
-  $options:
-  - alt: Alt
-  - shift: Shift
-- zoomStep: 15
-  $name: Zoom Speed (%)
-  $description: How much each scroll notch zooms (5 = subtle, 100 = dramatic)
-- maxZoom: 20
-  $name: Max Zoom Level
-  $description: Maximum zoom multiplier (2 - 50)
-- animSpeed: 45
-  $name: Responsiveness
-  $description: "Animation speed (5 = cinematic, 100 = instant). Warning: Values near 100 may cause higher CPU usage spikes."
-- smoothEdges: 0
-  $name: Smooth Edges (0 or 1)
-  $description: "0 = Sharp/Pixelated (Best for coding). 1 = Soft/Blurry (Best for media). Must be exactly 0 or 1."
-- integerSnap: 0
-  $name: Integer Zoom Only
-  $description: Lock to whole-number zoom levels (2x, 3x, 4x)
-  $options:
-  - 0: Off (smooth continuous zoom)
-  - 1: On (snaps to integers)
-*/
