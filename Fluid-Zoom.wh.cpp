@@ -92,11 +92,8 @@ Check out other amazing projects: [gauravrocks009 on GitHub](https://github.com/
   $name: Smooth Edges (0 or 1)
   $description: "0 = Sharp/Pixelated (Best for coding). 1 = Soft/Blurry (Best for media). Must be exactly 0 or 1."
 - integerSnap: 0
-  $name: Integer Zoom Only
-  $description: Lock to whole-number zoom levels (2x, 3x, 4x)
-  $options:
-  - 0: Off (smooth continuous zoom)
-  - 1: On (snaps to integers)
+  $name: Integer Zoom Only (0 or 1)
+  $description: "0 = Off (smooth continuous zoom). 1 = On (snaps to integers). Must be exactly 0 or 1."
 */
 // ==/WindhawkModSettings==
 
