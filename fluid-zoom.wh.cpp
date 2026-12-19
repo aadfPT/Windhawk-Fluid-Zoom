@@ -1,12 +1,13 @@
 // ==WindhawkMod==
 // @id              fluid-zoom
 // @name            Fluid-Zoom
-// @description     Smooth fullscreen zoom for Windows using Alt + Scroll or touchpad pinch. Stay fully interactive while zoomed. Inspired by the macOS zoom experience.
-// @version         1.0
+// @description     Smooth fullscreen zoom for Windows using Alt, Shift or Win + Scroll, or touchpad pinch. Stay fully interactive while zoomed. Inspired by the macOS zoom experience.
+// @version         1.1.0
 // @author          Gaurav Nehra
-// @github          https://github.com/gauravrocks009
-// @include         explorer.exe
-// @license MIT
+// @github          https://github.com/gauravrocks009/Windhawk-Fluid-Zoom
+// @include         windhawk.exe
+// @compilerOptions -lshell32 -lgdi32 -lhid
+// @license         MIT
 // ==/WindhawkMod==
 
 // ==WindhawkModReadme==
@@ -15,59 +16,54 @@
 
 A smooth, system-wide screen magnifier for Windows with touchpad pinch gestures and mouse wheel zoom. It brings macOS zoom capabilities to Windows.
 
-![Fluid Zoom Demo](https://raw.githubusercontent.com/gauravrocks009/Windhawk-Fluid-Zoom/main/images/demo.gif)
-
-## Features
-- System-wide zooming across all Windows applications.
-- Native touchpad pinch gesture support.
-- Mouse wheel zoom support.
-- Hardware-accelerated rendering using the Windows Magnification API.
-- Cursor-centered zoom that follows your mouse.
-- Fully interactive while zoomed (click, type, drag, scroll normally).
+The mod runs in its own background process, not inside Explorer.
 
 ## Controls
 | Action | Shortcut |
 |----------|-----------|
-| Zoom In | Hold Modifier Key + Pinch In / Mouse Wheel Up |
-| Zoom Out | Hold Modifier Key + Pinch Out / Mouse Wheel Down |
-| Reset Zoom | `Esc` |
+| Zoom In | Hold Modifier Key + Spread Two Fingers / Mouse Wheel Up |
+| Zoom Out | Hold Modifier Key + Pinch Two Fingers Together / Mouse Wheel Down |
+| Reset Zoom | `Esc` (also `Win + Esc`, as in Windows Magnifier) |
+
+`Esc` resets the zoom and still reaches the focused app as a normal key press.
+
+Horizontal scrolling is never used for zooming, so `Shift + wheel` side-scrolling keeps working when the zoom is off.
 
 ## Settings Explained
 
 **Modifier Key**
-The keyboard key required to activate the zoom controls. Options include Alt or Shift.
+The keyboard key required to activate the zoom controls: Alt, Shift or Win. Releasing Alt or Win after zooming does not open the Start menu or an app's menu bar.
 
 **Zoom Speed (%)**
-Controls how much the zoom level changes with each pinch gesture or mouse wheel step. Lower values provide finer control, while higher values zoom faster.
+Controls how much the zoom level changes with each pinch gesture or mouse wheel step.
 
 **Max Zoom Level**
 Limits how far the screen can be magnified.
 
 **Responsiveness**
-Controls the animation speed of the zoom transitions. Lower values (e.g., 5) create longer, more cinematic transitions. Higher values (e.g., 100) shorten the animation duration, making zooming feel instantaneous. 
-*Note: Values near 100 may cause higher CPU usage spikes.*
+Controls the animation speed of the zoom transitions.
 
-**Smooth Edges**
-Uses Windows' built-in anti-aliasing to smooth jagged edges while zoomed.
-- **0 (Disabled):** Sharper pixels and crisp text. Ideal for coding and reading.
-- **1 (Enabled):** Smoother visuals. Better for images, videos, and presentations.
+**Smooth edges**
+Off = sharp pixels, on = smoothed.
 
-**Integer Zoom Only**
-Restricts the zoom to whole-number magnification levels (e.g., 2x, 3x, 4x) for precise pixel scaling.
+**Integer zoom only**
+Restricts the zoom to whole-number magnification levels.
 
-## Standalone Application
-I have also converted this mod into a standalone application for Windows. It is extremely lightweight and uses less than 50MBs of RAM!
-Here is the link for it: 
-[Fluid-Zoom Standalone](https://github.com/gauravrocks009/Fluid-Zoom/)
+**Touchpad pinch zoom**
+Pinch on the touchpad zooms the whole screen.
+- Windows Precision Touchpads (most modern laptops): pinch zooms only while the modifier key is held. "Touchpad scroll support" must also be on. Without the modifier, apps keep their own pinch-to-zoom.
+- Touchpads with a vendor driver that sends Ctrl + wheel: pinch zooms without the modifier too, so pinch-to-zoom inside browsers, Photos, maps or PDF viewers stops working while this is on.
 
-![Fluid Zoom Settings](https://raw.githubusercontent.com/gauravrocks009/Windhawk-Fluid-Zoom/main/images/settings.png)
+Turn it off to give pinch back to apps; the modifier key + wheel still zooms.
 
-## Support the Project
-If you like this mod, please star it on GitHub!
+If pinch misbehaves, enable logging for the mod in Windhawk, hold the modifier and pinch once: lines starting with `[PTP]` show what the touchpad sent.
 
-If you experience any issues, please open a ticket here: [GitHub Issues](https://github.com/gauravrocks009/Windhawk-Fluid-Zoom/issues)
+**Touchpad scroll support**
+Precision touchpads deliver two-finger scrolling straight to the window under the cursor, where the mod cannot see it. With this on, a nearly invisible window covers the screen while the modifier key is held so that modifier + two-finger scroll can zoom. Clicks on it are passed through to the app underneath, but hover effects and tooltips pause and modifier + drag gestures in other apps may not work while the key is held. Mouse-only users can turn it off.
 
-Check out other amazing projects: [gauravrocks009 on GitHub](https://github.com/gauravrocks009)
+## Known limitations
+- The fullscreen zoom is the same system state the built-in Windows Magnifier uses. Don't run both at once; they will fight over the zoom level.
+- Keys pressed in elevated (administrator) windows are not seen by the mod.
 */
 // ==/WindhawkModReadme==
 
@@ -79,6 +75,7 @@ Check out other amazing projects: [gauravrocks009 on GitHub](https://github.com/
   $options:
   - alt: Alt
   - shift: Shift
+  - win: Win
 - zoomStep: 15
   $name: Zoom Speed (%)
   $description: How much each scroll notch zooms (5 = subtle, 100 = dramatic)
@@ -88,510 +85,926 @@ Check out other amazing projects: [gauravrocks009 on GitHub](https://github.com/
 - animSpeed: 45
   $name: Responsiveness
   $description: "Animation speed (5 = cinematic, 100 = instant). Warning: Values near 100 may cause higher CPU usage spikes."
-- smoothEdges: 0
-  $name: Smooth Edges (0 or 1)
-  $description: "0 = Sharp/Pixelated (Best for coding). 1 = Soft/Blurry (Best for media). Must be exactly 0 or 1."
-- integerSnap: 0
-  $name: Integer Zoom Only (0 or 1)
-  $description: "0 = Off (smooth continuous zoom). 1 = On (snaps to integers). Must be exactly 0 or 1."
+- smoothEdges: false
+  $name: Smooth edges
+  $description: Sharp/pixelated (best for coding) when off, soft/blurry (best for media) when on.
+- integerSnap: false
+  $name: Integer zoom only
+  $description: Snap the zoom level to whole multipliers (2x, 3x, 4x...).
+- pinchZoom: true
+  $name: Touchpad pinch zoom
+  $description: "Pinch on the touchpad zooms the whole screen. Windows Precision Touchpads: only while the modifier key is held (needs Touchpad scroll support). Vendor-driver touchpads that send Ctrl + wheel: also without the modifier, and apps then lose their own pinch-to-zoom."
+- touchpadScroll: true
+  $name: Touchpad scroll support
+  $description: Lets modifier + two-finger touchpad scroll zoom, by covering the screen with an invisible window while the modifier is held. Turn off if you only use a mouse.
 */
 // ==/WindhawkModSettings==
 
 #include <windows.h>
-#include <math.h>
+#include <hidusage.h>
+#include <hidpi.h>
+#include <cmath>
+#include <cstdlib>
+#include <cwchar>
+#include <windhawk_utils.h>
 
-// ============================================================
-//  Magnification API (dynamically loaded)
-// ============================================================
+// ---- touchpad core begin: no Windhawk calls in here, tests/touchpad_test.cpp compiles this block on its own ----
+#define PTP_MAX_SLOTS     10
+#define PINCH_MIN_DIST    0.05   // touchpad widths; two fingers closer than this are a sensor glitch
+#define PINCH_DEADZONE    0.06   // relative distance change before two fingers count as a pinch, not a scroll
+#define PINCH_MAX_STEP    0.4    // largest ln(distance) change accepted between two frames
+#define PINCH_WHEEL_PER_E 840.0  // wheel units per e-fold of finger distance: about 1:1 at the default Zoom Speed
+
+static const USAGE kPageGeneric = 0x01, kPageDigitizer = 0x0D;
+static const USAGE kUsageX = 0x30, kUsageY = 0x31, kUsageTip = 0x42, kUsageContactId = 0x51, kUsageContactCount = 0x54;
+
+struct PtpContact { int id; double x, y; bool tip; };
+
+struct PtpLayout {
+    PHIDP_PREPARSED_DATA pp;
+    USHORT slotLink[PTP_MAX_SLOTS];  // one link collection per finger slot in a report
+    int    slots;
+    USHORT countLink;
+    LONG   xMin, yMin;
+    double xScale, yScale;           // logical units to touchpad widths, physically square in both axes
+};
+
+struct PtpFrame { PtpContact c[PTP_MAX_SLOTS]; int n, expected; };
+
+struct PinchState { bool tracking, engaged; int id0, id1; double d0, dPrev, acc; };
+
+static bool PtpLoadLayout(PtpLayout &L, PHIDP_PREPARSED_DATA pp) {
+    L = {};
+    L.pp = pp;
+    HIDP_CAPS caps;
+    if (HidP_GetCaps(pp, &caps) != HIDP_STATUS_SUCCESS || caps.NumberInputValueCaps > 128) return false;
+    HIDP_VALUE_CAPS vc[128];
+    USHORT n = caps.NumberInputValueCaps;
+    if (HidP_GetValueCaps(HidP_Input, vc, &n, pp) != HIDP_STATUS_SUCCESS) return false;
+    const HIDP_VALUE_CAPS *xc = nullptr, *yc = nullptr;
+    bool hasCount = false;
+    for (USHORT i = 0; i < n; i++) {
+        USAGE u = vc[i].IsRange ? vc[i].Range.UsageMin : vc[i].NotRange.Usage;
+        if (vc[i].UsagePage == kPageDigitizer && u == kUsageContactId) {
+            bool dup = false;
+            for (int s = 0; s < L.slots; s++) dup |= L.slotLink[s] == vc[i].LinkCollection;
+            if (!dup && L.slots < PTP_MAX_SLOTS) L.slotLink[L.slots++] = vc[i].LinkCollection;
+        } else if (vc[i].UsagePage == kPageDigitizer && u == kUsageContactCount) {
+            L.countLink = vc[i].LinkCollection; hasCount = true;
+        } else if (vc[i].UsagePage == kPageGeneric && u == kUsageX && !xc) {
+            xc = &vc[i];
+        } else if (vc[i].UsagePage == kPageGeneric && u == kUsageY && !yc) {
+            yc = &vc[i];
+        }
+    }
+    if (!L.slots || !hasCount || !xc || !yc) return false;
+    LONG xr = xc->LogicalMax - xc->LogicalMin, yr = yc->LogicalMax - yc->LogicalMin;
+    LONG xp = xc->PhysicalMax - xc->PhysicalMin, yp = yc->PhysicalMax - yc->PhysicalMin;
+    if (xr <= 0 || yr <= 0) return false;
+    L.xMin = xc->LogicalMin; L.yMin = yc->LogicalMin;
+    L.xScale = 1.0 / xr;
+    L.yScale = (xp > 0 && yp > 0) ? (double)yp / xp / yr : 1.0 / xr;
+    return true;
+}
+
+// Fails on reports of another report ID (the touchpad's mouse-mode or vendor reports).
+static bool PtpParseReport(const PtpLayout &L, BYTE *report, ULONG len, int &count, PtpContact *out, int &n) {
+    n = 0;
+    ULONG v, id, x, y;
+    if (HidP_GetUsageValue(HidP_Input, kPageDigitizer, L.countLink, kUsageContactCount, &v, L.pp, (PCHAR)report, len) != HIDP_STATUS_SUCCESS)
+        return false;
+    count = (int)v;
+    for (int s = 0; s < L.slots; s++) {
+        USHORT link = L.slotLink[s];
+        if (HidP_GetUsageValue(HidP_Input, kPageDigitizer, link, kUsageContactId, &id, L.pp, (PCHAR)report, len) != HIDP_STATUS_SUCCESS ||
+            HidP_GetUsageValue(HidP_Input, kPageGeneric, link, kUsageX, &x, L.pp, (PCHAR)report, len) != HIDP_STATUS_SUCCESS ||
+            HidP_GetUsageValue(HidP_Input, kPageGeneric, link, kUsageY, &y, L.pp, (PCHAR)report, len) != HIDP_STATUS_SUCCESS)
+            return false;
+        USAGE usages[16];
+        ULONG nu = 16;
+        bool tip = false;
+        if (HidP_GetUsages(HidP_Input, kPageDigitizer, link, usages, &nu, L.pp, (PCHAR)report, len) == HIDP_STATUS_SUCCESS)
+            for (ULONG i = 0; i < nu; i++) tip |= usages[i] == kUsageTip;
+        out[n++] = {(int)id, ((LONG)x - L.xMin) * L.xScale, ((LONG)y - L.yMin) * L.yScale, tip};
+    }
+    return true;
+}
+
+// Hybrid-mode touchpads spread one frame over several reports; only the first one carries the contact count.
+static bool PtpFrameAdd(PtpFrame &f, int count, const PtpContact *c, int n) {
+    if (count > 0) { f.n = 0; f.expected = count < PTP_MAX_SLOTS ? count : PTP_MAX_SLOTS; }
+    for (int i = 0; i < n && f.n < f.expected; i++) f.c[f.n++] = c[i];
+    if (!f.expected || f.n < f.expected) return false;
+    f.expected = 0;
+    return true;
+}
+
+// Feeds one complete frame and returns the wheel delta to zoom by (fingers moving apart = positive = zoom in).
+// Only exactly two touching fingers with the same contact IDs make a gesture; anything else ends it.
+static int PinchUpdate(PinchState &s, const PtpContact *c, int n) {
+    const PtpContact *a = nullptr, *b = nullptr;
+    int touching = 0;
+    for (int i = 0; i < n; i++) {
+        if (!c[i].tip) continue;
+        if (!a) a = &c[i]; else if (!b) b = &c[i];
+        touching++;
+    }
+    double d = touching == 2 ? std::hypot(a->x - b->x, a->y - b->y) : 0.0;
+    if (touching != 2 || d < PINCH_MIN_DIST) { s = {}; return 0; }
+    int lo = a->id < b->id ? a->id : b->id, hi = a->id < b->id ? b->id : a->id;
+    if (!s.tracking || lo != s.id0 || hi != s.id1) {
+        s = {true, false, lo, hi, d, d, 0.0};
+        return 0;
+    }
+    if (!s.engaged) {
+        if (std::fabs(std::log(d / s.d0)) < std::log1p(PINCH_DEADZONE)) return 0;
+        s.engaged = true;  // dPrev is still d0, so the movement inside the dead zone counts too
+    }
+    double r = std::fmax(-PINCH_MAX_STEP, std::fmin(PINCH_MAX_STEP, std::log(d / s.dPrev)));
+    s.dPrev = d;
+    s.acc += r * PINCH_WHEEL_PER_E;
+    int out = (int)s.acc;
+    s.acc -= out;
+    return out;
+}
+// ---- touchpad core end ----
+
+// All zoom/input state below is only touched by the zoom thread: low-level hooks
+// run on the thread that installed them, and the thread is stopped before settings reload.
 
 typedef BOOL (WINAPI *FnMagInit)(void);
 typedef BOOL (WINAPI *FnMagUninit)(void);
 typedef BOOL (WINAPI *FnMagSetFST)(float, int, int);
 typedef BOOL (WINAPI *FnMagSetSmoothing)(BOOL);
 
-static HMODULE   g_hMagDll  = NULL;
-static FnMagInit g_MagInit  = NULL;
-static FnMagUninit g_MagUninit = NULL;
-static FnMagSetFST g_MagSetFST = NULL;
+static HMODULE           g_hMagDll         = NULL;
+static FnMagInit         g_MagInit         = NULL;
+static FnMagUninit       g_MagUninit       = NULL;
+static FnMagSetFST       g_MagSetFST       = NULL;
 static FnMagSetSmoothing g_MagSetSmoothing = NULL;
-static bool g_bMagReady = false;
 
 static bool LoadMagnificationAPI() {
-    g_hMagDll = LoadLibraryW(L"Magnification.dll");
+    g_hMagDll = LoadLibraryExW(L"Magnification.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!g_hMagDll) return false;
-    g_MagInit    = (FnMagInit)   GetProcAddress(g_hMagDll, "MagInitialize");
-    g_MagUninit  = (FnMagUninit) GetProcAddress(g_hMagDll, "MagUninitialize");
-    g_MagSetFST  = (FnMagSetFST) GetProcAddress(g_hMagDll, "MagSetFullscreenTransform");
-    g_MagSetSmoothing = (FnMagSetSmoothing) GetProcAddress(g_hMagDll, "MagSetFullscreenUseBitmapSmoothing");
+    g_MagInit         = (FnMagInit)        GetProcAddress(g_hMagDll, "MagInitialize");
+    g_MagUninit       = (FnMagUninit)      GetProcAddress(g_hMagDll, "MagUninitialize");
+    g_MagSetFST       = (FnMagSetFST)      GetProcAddress(g_hMagDll, "MagSetFullscreenTransform");
+    g_MagSetSmoothing = (FnMagSetSmoothing)GetProcAddress(g_hMagDll, "MagSetFullscreenUseBitmapSmoothing");
     if (!g_MagInit || !g_MagUninit || !g_MagSetFST) {
         FreeLibrary(g_hMagDll); g_hMagDll = NULL; return false;
     }
     return true;
 }
 
-// ============================================================
-//  Zoom state
-// ============================================================
-
-static float  g_zCur = 1.0f;       // Currently displayed zoom
-static float  g_zTgt = 1.0f;       // Target zoom (lerping toward this)
-static POINT  g_ptLast = {-1,-1};  // Last rendered cursor position
-static float  g_zLast = 0.0f;      // Last rendered zoom level
-
 #define ZEPS 0.003f
+#define TIMER_ANIM     1
+#define TIMER_RESHOW   2
+#define TIMER_GUARD    3
+#define WM_APP_OVERLAY (WM_APP + 1)  // wParam: 1=show, 0=hide
+#define WM_APP_TICK    (WM_APP + 2)
+#define INPUT_TAG      ((ULONG_PTR)0x465A4531)  // marks input we inject so our hooks skip it
+#define PINCH_WINDOW_MS 500
 
-// ============================================================
-//  Handles
-// ============================================================
+static const wchar_t kOverlayClass[] = L"FluidZoom_Overlay";
 
-static HWND     g_hOverlay   = NULL;  // Invisible overlay for touchpad scroll capture
+static float  g_zCur = 1.0f;
+static float  g_zTgt = 1.0f;
+static POINT  g_ptLast = {-1, -1};
+static float  g_zLast = 0.0f;
+static LONGLONG g_qpcLast = 0;
+static LONGLONG g_qpcFreq = 1;
+static int    g_iWheelAcc = 0;
+
+static HWND     g_hOverlay   = NULL;
 static HANDLE   g_hThread    = NULL;
-static DWORD    g_dwThreadId = 0;
-static UINT_PTR g_uAnimTimer = 0;     // Timer ID 1: zoom animation
+static HANDLE   g_hReady     = NULL;
+static UINT_PTR g_uAnimTimer = 0;
 static HHOOK    g_hKbdHook   = NULL;
 static HHOOK    g_hMouseHook = NULL;
+static HCURSOR  g_hCursor    = NULL;  // cursor of the app under the overlay when it was shown
 
-// ============================================================
-//  Input state
-// ============================================================
+static bool  g_bModHeld      = false;
+static bool  g_bModUsed      = false;  // a zoom happened during this modifier hold
+static bool  g_bOverlayShown = false;
+static bool  g_bPinchCtrl    = false;  // injected Ctrl is down (touchpad pinch candidate)
+static bool  g_bPinchActive  = false;  // a wheel confirmed the pinch during this Ctrl press
+static bool  g_bPinchLogged  = false;
+static bool  g_bMagFailLogged = false;
+static DWORD g_dwPinchTime   = 0;
 
-static volatile bool g_bModHeld       = false;  // Alt/Shift held?
-static volatile bool g_bOverlayShown  = false;  // Is overlay currently visible?
-static volatile bool g_bPinchCtrl     = false;  // Ctrl is held AND was INJECTED (= pinch gesture)
-static volatile bool g_bInjecting     = false;  // We're injecting a click (avoid hook loop)
-
-// ============================================================
-//  Settings
-// ============================================================
-
-static int   g_iModVK   = VK_MENU;
+static int   g_iModVK   = VK_MENU;    // VK_MENU, VK_SHIFT or VK_LWIN (covers both Win keys)
 static float g_fStep    = 1.15f;
 static float g_fMaxZoom = 20.0f;
 static float g_fLerp    = 0.45f;
-static int   g_iSmooth  = 0;
-static int   g_iSnap    = 0;
+static bool  g_bSmooth  = false;
+static bool  g_bSnap    = false;
+static bool  g_bPinchZoom = true;
+static bool  g_bTouchpadScroll = true;
 
-// ============================================================
-//  Registry: bitmap smoothing for Magnification API
-// ============================================================
+#define PTP_MAX_DEVICES 4
+#define PTP_LOG_REPORTS 60   // raw touchpad reports logged per mod load, counted only while the modifier is held
+#define PINCH_HOLD_MS   150  // a pinch whose last frame is older than this no longer blocks scroll-zoom
 
-static void SetBitmapSmoothing(int on) {
-    HKEY hk = NULL;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\ScreenMagnifier",
-        0, NULL, 0, KEY_SET_VALUE, NULL, &hk, NULL) == ERROR_SUCCESS) {
-        DWORD v = on ? 1 : 0;
-        RegSetValueExW(hk, L"UseBitmapSmoothing", 0, REG_DWORD, (BYTE*)&v, sizeof(v));
-        RegCloseKey(hk);
+struct PtpDevice { HANDLE h; BYTE *data; PtpLayout L; PtpFrame f; };  // data == NULL: not a usable touchpad
+static PtpDevice  g_ptp[PTP_MAX_DEVICES];
+static int        g_nPtp = 0;
+static bool       g_bRawInput = false;
+static PinchState g_pinch = {};
+static DWORD      g_dwPinchTick = 0;
+static int        g_iPinchSum = 0;
+static int        g_iPtpLogLeft = 0;
+
+static HMODULE SelfModule() {
+    HMODULE h = NULL;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       (LPCWSTR)&SelfModule, &h);
+    return h;
+}
+
+static bool KeyDown(int vk) { return GetAsyncKeyState(vk) < 0; }
+
+static bool AnyMouseButtonDown() {
+    return KeyDown(VK_LBUTTON) || KeyDown(VK_RBUTTON) || KeyDown(VK_MBUTTON) ||
+           KeyDown(VK_XBUTTON1) || KeyDown(VK_XBUTTON2);
+}
+
+static bool IsModVk(DWORD vk) {
+    switch (g_iModVK) {
+        case VK_MENU:  return vk == VK_MENU || vk == VK_LMENU || vk == VK_RMENU;
+        case VK_SHIFT: return vk == VK_SHIFT || vk == VK_LSHIFT || vk == VK_RSHIFT;
+        default:       return vk == VK_LWIN || vk == VK_RWIN;
     }
 }
 
-// ============================================================
-//  Core zoom logic
-// ============================================================
+// The key-up can be missed (Win+L, secure desktop, elevated foreground window), so trust the physical state.
+static bool ModHeld() {
+    if (!g_bModHeld) return false;
+    bool phys = g_iModVK == VK_LWIN ? (KeyDown(VK_LWIN) || KeyDown(VK_RWIN)) : KeyDown(g_iModVK);
+    if (!phys) {
+        g_bModHeld = false;
+        if (g_hOverlay) PostMessageW(g_hOverlay, WM_APP_OVERLAY, 0, 0);
+    }
+    return phys;
+}
 
-static void AnimTick(); // Forward declaration
+// Pinch arrives as an injected Ctrl press around the wheel events. Requiring the first wheel soon after
+// the Ctrl press keeps a Ctrl held by automation or the on-screen keyboard from turning scrolling into zoom.
+static bool PinchWheel(DWORD time) {
+    if (!g_bPinchZoom || !g_bPinchCtrl) return false;
+    if (!g_bPinchActive && time - g_dwPinchTime > PINCH_WINDOW_MS) {
+        if (!g_bPinchLogged) {
+            g_bPinchLogged = true;
+            Wh_Log(L"Injected Ctrl + wheel %lu ms apart, not treated as pinch", time - g_dwPinchTime);
+        }
+        return false;
+    }
+    if (!g_bPinchActive) Wh_Log(L"Pinch zoom started");
+    g_bPinchActive = true;
+    return true;
+}
+
+static void SendTagged(INPUT *in, UINT n) {
+    for (UINT i = 0; i < n; i++) {
+        if (in[i].type == INPUT_MOUSE) in[i].mi.dwExtraInfo = INPUT_TAG;
+        else                           in[i].ki.dwExtraInfo = INPUT_TAG;
+    }
+    SendInput(n, in, sizeof(INPUT));
+}
+
+// Releasing Win (or Alt) alone opens Start (or the menu bar); a key tap in between makes it a combo.
+static void SendDummyTap() {
+    INPUT in[2] = {};
+    in[0].type = in[1].type = INPUT_KEYBOARD;
+    in[0].ki.wVk = in[1].ki.wVk = VK_LCONTROL;
+    in[0].ki.wScan = in[1].ki.wScan = (WORD)MapVirtualKeyW(VK_LCONTROL, MAPVK_VK_TO_VSC);
+    in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+    SendTagged(in, 2);
+}
+
+static void StartAnim() {
+    if (g_uAnimTimer || !g_hOverlay) return;
+    g_uAnimTimer = SetTimer(g_hOverlay, TIMER_ANIM, 16, NULL);
+    g_qpcLast = 0;
+}
 
 static void ApplyZoomDelta(short delta) {
     float t = g_zTgt;
-    if (g_iSnap) {
-        t = (delta > 0) ? (floorf(t) + 1.0f) : (ceilf(t) - 1.0f);
+    if (g_bSnap) {
+        // High-resolution wheels and touchpads split a notch into small deltas; step once per full notch.
+        if ((g_iWheelAcc < 0) != (delta < 0)) g_iWheelAcc = 0;
+        g_iWheelAcc += delta;
+        if (std::abs(g_iWheelAcc) < WHEEL_DELTA) return;
+        g_iWheelAcc = 0;
+        t = (delta > 0) ? (std::floor(t) + 1.0f) : (std::ceil(t) - 1.0f);
     } else {
-        float n = (float)delta / 120.0f;
-        // Boost small touchpad deltas
-        int ad = delta < 0 ? -delta : delta;
-        if (ad > 0 && ad < 120) n *= 2.5f;
-        t *= powf(g_fStep, n);
+        t *= std::pow(g_fStep, (float)delta / WHEEL_DELTA);
     }
-    if (t < 1.0f)       t = 1.0f;
-    if (t > g_fMaxZoom)  t = g_fMaxZoom;
-    g_zTgt = t;
-
-    // Start animation timer
-    if (!g_uAnimTimer && g_hOverlay) {
-        g_uAnimTimer = SetTimer(g_hOverlay, 1, 16, NULL);
-        AnimTick(); // Force immediate update to eliminate 16ms lag
-    }
+    g_zTgt = std::fmin(std::fmax(t, 1.0f), g_fMaxZoom);
+    StartAnim();
+    if (g_hOverlay) PostMessageW(g_hOverlay, WM_APP_TICK, 0, 0);
 }
 
 static void AnimTick() {
-    // Lerp
-    float diff = g_zTgt - g_zCur;
-    if (fabsf(diff) > ZEPS) g_zCur += diff * g_fLerp;
-    else                    g_zCur = g_zTgt;
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    float dt = g_qpcLast ? (float)(now.QuadPart - g_qpcLast) / (float)g_qpcFreq : 1.0f / 60.0f;
+    g_qpcLast = now.QuadPart;
+    dt = std::fmin(dt, 0.1f);
 
-    // Fully unzoomed → stop
-    if (g_zCur < 1.0f + ZEPS) {
-        g_zCur = 1.0f; g_zTgt = 1.0f;
-        if (g_bMagReady) g_MagSetFST(1.0f, 0, 0);
-        if (g_uAnimTimer) { KillTimer(g_hOverlay, 1); g_uAnimTimer = 0; }
+    // g_fLerp is the fraction covered per 60 Hz frame; scale it to the real frame time.
+    float a = 1.0f - std::pow(1.0f - g_fLerp, dt * 60.0f);
+    float diff = g_zTgt - g_zCur;
+    if (std::fabs(diff) > ZEPS) g_zCur += diff * a;
+    else                        g_zCur = g_zTgt;
+
+    // The target is kept: sub-threshold steps from slow pinches and fine wheels have to add up to a visible zoom.
+    if (g_zCur < 1.0f + ZEPS && g_zTgt < 1.0f + ZEPS) {
+        g_zCur = 1.0f;
+        g_MagSetFST(1.0f, 0, 0);
+        if (g_uAnimTimer) { KillTimer(g_hOverlay, TIMER_ANIM); g_uAnimTimer = 0; }
         g_ptLast.x = -1; g_zLast = 0;
         return;
     }
 
-    POINT c; GetCursorPos(&c);
-
-    // Skip redundant renders
-    bool zc = fabsf(g_zCur - g_zLast) > 0.001f;
-    int th = (int)(g_zCur * 2.5f); if (th < 2) th = 2;
-    if (!zc && abs(c.x - g_ptLast.x) < th && abs(c.y - g_ptLast.y) < th) return;
-
+    POINT c;
+    if (!GetCursorPos(&c)) return;  // fails on the secure desktop (lock screen, UAC)
+    bool zc = std::fabs(g_zCur - g_zLast) > 0.001f;
+    if (!zc && c.x == g_ptLast.x && c.y == g_ptLast.y) return;
     g_ptLast = c; g_zLast = g_zCur;
 
+    // The offset is the source point shown at the primary monitor's top-left, so screen s shows
+    // source ox + s/z (MagSetFullscreenTransform docs). ox = c*f keeps the cursor's point fixed,
+    // and [vx*f, (vx+vw)*f] is exactly the range where the view stays inside the virtual screen.
     float f = 1.0f - 1.0f / g_zCur;
-    float ox = (float)c.x * f;
-    float oy = (float)c.y * f;
-
     int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
     int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
     int vw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
     int vh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    float ox = std::fmin(std::fmax((float)c.x * f, (float)vx * f), (float)(vx + vw) * f);
+    float oy = std::fmin(std::fmax((float)c.y * f, (float)vy * f), (float)(vy + vh) * f);
 
-    float minX = (float)vx * f;
-    float maxX = (float)(vx + vw) * f;
-    float minY = (float)vy * f;
-    float maxY = (float)(vy + vh) * f;
-
-    if (ox < minX) ox = minX; if (ox > maxX) ox = maxX;
-    if (oy < minY) oy = minY; if (oy > maxY) oy = maxY;
-
-    if (g_bMagReady) g_MagSetFST(g_zCur, (int)ox, (int)oy);
+    if (!g_MagSetFST(g_zCur, (int)ox, (int)oy) && !g_bMagFailLogged) {
+        g_bMagFailLogged = true;
+        Wh_Log(L"MagSetFullscreenTransform(%d/1000, %d, %d) failed: %lu", (int)(g_zCur * 1000), (int)ox, (int)oy, GetLastError());
+    }
 }
 
-// ============================================================
-//  Overlay show/hide helpers
-// ============================================================
-
+// The overlay stays hidden unless the modifier is held, so it never sits over fullscreen games.
 static void ShowOverlay() {
-    if (g_bOverlayShown || !g_hOverlay) return;
+    if (g_bOverlayShown || !g_hOverlay || !g_bTouchpadScroll) return;
+    CURSORINFO ci = {};
+    ci.cbSize = sizeof(ci);
+    g_hCursor = GetCursorInfo(&ci) && ci.hCursor ? ci.hCursor : LoadCursorW(NULL, IDC_ARROW);
     g_bOverlayShown = true;
-    SetLayeredWindowAttributes(g_hOverlay, 0, 1, LWA_ALPHA);
+    SetWindowPos(g_hOverlay, HWND_TOPMOST,
+                 GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN),
+                 GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN),
+                 SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    SetTimer(g_hOverlay, TIMER_GUARD, 100, NULL);
 }
 
 static void HideOverlay() {
     if (!g_bOverlayShown || !g_hOverlay) return;
     g_bOverlayShown = false;
-    SetLayeredWindowAttributes(g_hOverlay, 0, 0, LWA_ALPHA);
+    KillTimer(g_hOverlay, TIMER_GUARD);
+    ShowWindow(g_hOverlay, SW_HIDE);
 }
 
-// ============================================================
-//  Low-Level Keyboard Hook
-// ============================================================
+static void OnZoomInput(short delta, bool viaModifier) {
+    if (viaModifier) g_bModUsed = true;
+    ApplyZoomDelta(delta);
+}
 
+// Hooks must return fast: they only update state, post messages and set timers.
 LRESULT CALLBACK LLKbdProc(int nCode, WPARAM wp, LPARAM lp) {
     if (nCode == HC_ACTION) {
         KBDLLHOOKSTRUCT *k = (KBDLLHOOKSTRUCT*)lp;
+        if (k->dwExtraInfo == INPUT_TAG) return CallNextHookEx(NULL, nCode, wp, lp);
         bool down = (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN);
 
-        // ---- Track our modifier key (Alt/Shift) ----
-        bool matchMod = false;
-        if (g_iModVK == VK_MENU)
-            matchMod = (k->vkCode == VK_MENU || k->vkCode == VK_LMENU || k->vkCode == VK_RMENU);
-        else if (g_iModVK == VK_SHIFT)
-            matchMod = (k->vkCode == VK_SHIFT || k->vkCode == VK_LSHIFT || k->vkCode == VK_RSHIFT);
-
-        if (matchMod) {
-            if (down && !g_bModHeld) {
+        if (IsModVk(k->vkCode)) {
+            // ModHeld() reads the state from before this event: still down on auto-repeat, up after a missed
+            // key-up, where a stale g_bModUsed would otherwise keep the next plain Win tap from opening Start.
+            if (down && !ModHeld()) {
                 g_bModHeld = true;
-                // Show the invisible overlay to capture touchpad scroll
-                if (g_hOverlay) PostMessageW(g_hOverlay, WM_APP + 1, 1, 0);
+                g_bModUsed = false;
+                if (g_hOverlay) PostMessageW(g_hOverlay, WM_APP_OVERLAY, 1, 0);
             } else if (!down && g_bModHeld) {
                 g_bModHeld = false;
-                // Hide overlay — clicking works normally again
-                if (g_hOverlay) PostMessageW(g_hOverlay, WM_APP + 1, 0, 0);
+                // Auto-repeat re-sends Win-down, so the tap has to come right before the release.
+                if (g_bModUsed && g_iModVK != VK_SHIFT) SendDummyTap();
+                if (g_hOverlay) PostMessageW(g_hOverlay, WM_APP_OVERLAY, 0, 0);
             }
         }
 
-        // ---- Detect INJECTED Ctrl key (= touchpad pinch gesture) ----
-        bool matchCtrl = (k->vkCode == VK_CONTROL || k->vkCode == VK_LCONTROL || k->vkCode == VK_RCONTROL);
-        if (matchCtrl) {
-            bool injected = (k->flags & LLKHF_INJECTED) != 0;
-            if (down && injected) {
-                g_bPinchCtrl = true;
+        if (k->vkCode == VK_CONTROL || k->vkCode == VK_LCONTROL || k->vkCode == VK_RCONTROL) {
+            if (down && (k->flags & LLKHF_INJECTED)) {
+                if (!g_bPinchCtrl) {
+                    g_bPinchCtrl = true; g_bPinchActive = false; g_bPinchLogged = false;
+                    g_dwPinchTime = k->time;
+                    Wh_Log(L"Injected Ctrl down (pinch candidate)");
+                }
             } else if (!down) {
-                g_bPinchCtrl = false;
+                g_bPinchCtrl = g_bPinchActive = false;
             }
         }
 
-        // ---- Escape = instant zoom reset ----
         if (k->vkCode == VK_ESCAPE && down && g_zTgt > 1.0f + ZEPS) {
             g_zTgt = 1.0f;
-            if (!g_uAnimTimer && g_hOverlay)
-                g_uAnimTimer = SetTimer(g_hOverlay, 1, 16, NULL);
+            StartAnim();
         }
     }
     return CallNextHookEx(NULL, nCode, wp, lp);
 }
-
-// ============================================================
-//  Low-Level Mouse Hook
-// ============================================================
 
 LRESULT CALLBACK LLMouseProc(int nCode, WPARAM wp, LPARAM lp) {
     if (nCode == HC_ACTION) {
-        // Skip our own injected events
-        if (g_bInjecting) return CallNextHookEx(NULL, nCode, wp, lp);
+        MSLLHOOKSTRUCT *m = (MSLLHOOKSTRUCT*)lp;
+        if (m->dwExtraInfo == INPUT_TAG) return CallNextHookEx(NULL, nCode, wp, lp);
 
-        if (wp == WM_MOUSEWHEEL || wp == 0x020E) {
-            MSLLHOOKSTRUCT *m = (MSLLHOOKSTRUCT*)lp;
+        if (wp == WM_MOUSEWHEEL) {
             short delta = (short)HIWORD(m->mouseData);
-
-            // Case 1: Modifier held + scroll → zoom
-            if (g_bModHeld) {
-                ApplyZoomDelta(delta);
-                return 1; // Consume
-            }
-
-            // Case 2: Pinch-to-zoom (injected Ctrl + scroll)
-            // Only intercept if Ctrl was INJECTED by the touchpad, not physically pressed
-            if (g_bPinchCtrl) {
-                ApplyZoomDelta(delta);
-                return 1; // Consume
-            }
+            if (ModHeld())          { OnZoomInput(delta, true);  return 1; }
+            if (PinchWheel(m->time)) { OnZoomInput(delta, false); return 1; }
         }
 
-        // Keep panning timer alive while zoomed
-        if (wp == WM_MOUSEMOVE && g_zCur > 1.0f + ZEPS) {
-            if (!g_uAnimTimer && g_hOverlay)
-                g_uAnimTimer = SetTimer(g_hOverlay, 1, 16, NULL);
-        }
+        if (wp == WM_MOUSEMOVE && g_zCur > 1.0f + ZEPS) StartAnim();
     }
     return CallNextHookEx(NULL, nCode, wp, lp);
 }
 
-// ============================================================
-//  Overlay WndProc
-// ============================================================
-
-#define WM_APP_OVERLAY (WM_APP + 1)  // wParam: 1=show, 0=hide
-
-LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-
-    // ---- Show/Hide commands from keyboard hook ----
-    if (msg == WM_APP_OVERLAY) {
-        if (wp) ShowOverlay();
-        else    HideOverlay();
-        return 0;
+static PtpDevice *FindPtpDevice(HANDLE h) {
+    for (int i = 0; i < g_nPtp; i++) if (g_ptp[i].h == h) return &g_ptp[i];
+    if (g_nPtp == PTP_MAX_DEVICES) return NULL;
+    PtpDevice *d = &g_ptp[g_nPtp++];
+    *d = {};
+    d->h = h;
+    UINT size = 0;
+    if (GetRawInputDeviceInfoW(h, RIDI_PREPARSEDDATA, NULL, &size) != 0 || !size ||
+        !(d->data = (BYTE *)HeapAlloc(GetProcessHeap(), 0, size)) ||
+        GetRawInputDeviceInfoW(h, RIDI_PREPARSEDDATA, d->data, &size) == (UINT)-1 ||
+        !PtpLoadLayout(d->L, (PHIDP_PREPARSED_DATA)d->data)) {
+        Wh_Log(L"[PTP] device %p: no usable touchpad layout (error %lu)", h, GetLastError());
+        if (d->data) HeapFree(GetProcessHeap(), 0, d->data);
+        d->data = NULL;
+        return d;
     }
-
-    // ---- Prevent activation ----
-    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
-
-    // ---- Screen resolution change ----
-    if (msg == WM_DISPLAYCHANGE) {
-        int x = GetSystemMetrics(SM_XVIRTUALSCREEN);
-        int y = GetSystemMetrics(SM_YVIRTUALSCREEN);
-        int w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-        int h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-        SetWindowPos(hwnd, NULL, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
-        return 0;
-    }
-
-    // ---- Touchpad scroll → zoom ----
-    // This is the KEY handler. Touchpad two-finger scroll arrives here
-    // because the overlay is visible and covers the screen while Alt is held.
-    if (msg == WM_MOUSEWHEEL || msg == 0x020E) {
-        short delta = GET_WHEEL_DELTA_WPARAM(wp);
-        if (g_bModHeld) {
-            ApplyZoomDelta(delta);
-        } else {
-            // Modifier released but we got a scroll (race condition).
-            // Forward it to the app underneath.
-            HideOverlay();
-            g_bInjecting = true;
-            INPUT in = {0};
-            in.type = INPUT_MOUSE;
-            in.mi.mouseData = (DWORD)GET_WHEEL_DELTA_WPARAM(wp);
-            in.mi.dwFlags = (msg == WM_MOUSEWHEEL) ? MOUSEEVENTF_WHEEL : MOUSEEVENTF_HWHEEL;
-            SendInput(1, &in, sizeof(INPUT));
-            g_bInjecting = false;
-        }
-        return 0;
-    }
-
-    // ---- Click forwarding ----
-    // When user clicks while overlay is visible (Alt held), we:
-    // 1. Hide the overlay immediately
-    // 2. Inject the click so it reaches the real app underneath
-    // 3. Re-show overlay after a short delay if Alt is still held
-    if (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN || msg == WM_MBUTTONDOWN ||
-        msg == WM_LBUTTONDBLCLK || msg == WM_RBUTTONDBLCLK) {
-        HideOverlay();
-
-        DWORD flag = 0;
-        if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) flag = MOUSEEVENTF_LEFTDOWN;
-        else if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONDBLCLK) flag = MOUSEEVENTF_RIGHTDOWN;
-        else flag = MOUSEEVENTF_MIDDLEDOWN;
-
-        g_bInjecting = true;
-        INPUT in = {0};
-        in.type = INPUT_MOUSE;
-        in.mi.dwFlags = flag;
-        SendInput(1, &in, sizeof(INPUT));
-        g_bInjecting = false;
-
-        // Re-show overlay after 200ms if Alt still held
-        SetTimer(hwnd, 2, 200, NULL);
-        return 0;
-    }
-
-    if (msg == WM_LBUTTONUP || msg == WM_RBUTTONUP || msg == WM_MBUTTONUP) {
-        HideOverlay();
-
-        DWORD flag = 0;
-        if (msg == WM_LBUTTONUP)   flag = MOUSEEVENTF_LEFTUP;
-        else if (msg == WM_RBUTTONUP)  flag = MOUSEEVENTF_RIGHTUP;
-        else flag = MOUSEEVENTF_MIDDLEUP;
-
-        g_bInjecting = true;
-        INPUT in = {0};
-        in.type = INPUT_MOUSE;
-        in.mi.dwFlags = flag;
-        SendInput(1, &in, sizeof(INPUT));
-        g_bInjecting = false;
-
-        SetTimer(hwnd, 2, 200, NULL);
-        return 0;
-    }
-
-    // ---- Animation timer ----
-    if (msg == WM_TIMER) {
-        if (wp == 1) { AnimTick(); return 0; }
-        if (wp == 2) {
-            KillTimer(hwnd, 2);
-            // Re-show overlay if modifier still held
-            if (g_bModHeld && !g_bOverlayShown) ShowOverlay();
-            return 0;
-        }
-    }
-
-    return DefWindowProcW(hwnd, msg, wp, lp);
+    Wh_Log(L"[PTP] device %p: %d finger slot(s) per report, contact count on link %u, y/x unit ratio %d/1000",
+           h, d->L.slots, d->L.countLink, (int)(d->L.yScale / d->L.xScale * 1000.0 + 0.5));
+    return d;
 }
 
-// ============================================================
-//  Background thread
-// ============================================================
+static void FreePtpDevices() {
+    for (int i = 0; i < g_nPtp; i++) if (g_ptp[i].data) HeapFree(GetProcessHeap(), 0, g_ptp[i].data);
+    g_nPtp = 0;
+}
+
+static bool PinchEngaged() { return g_pinch.engaged && GetTickCount() - g_dwPinchTick < PINCH_HOLD_MS; }
+
+// Precision touchpads keep pinch inside the gesture stack, so the low-level hook never sees it; read the
+// contacts from raw input instead. Raw input can't be consumed, so only zoom while the overlay covers the
+// screen (modifier held) and receives the gesture in place of the app underneath.
+static void OnRawInput(HRAWINPUT hri) {
+    if (!g_bOverlayShown || !ModHeld()) {
+        if (g_pinch.tracking) g_pinch = {};
+        return;
+    }
+    alignas(8) BYTE buf[1024];
+    UINT size = sizeof(buf);
+    if (GetRawInputData(hri, RID_INPUT, buf, &size, sizeof(RAWINPUTHEADER)) == (UINT)-1) {
+        if (g_iPtpLogLeft > 0) { g_iPtpLogLeft--; Wh_Log(L"[PTP] GetRawInputData failed: %lu (size %u)", GetLastError(), size); }
+        return;
+    }
+    RAWINPUT *ri = (RAWINPUT *)buf;
+    if (ri->header.dwType != RIM_TYPEHID) return;
+    PtpDevice *d = FindPtpDevice(ri->header.hDevice);
+    if (!d || !d->data) return;
+
+    for (DWORD r = 0; r < ri->data.hid.dwCount; r++) {
+        BYTE *report = ri->data.hid.bRawData + r * ri->data.hid.dwSizeHid;
+        PtpContact c[PTP_MAX_SLOTS];
+        int count = 0, n = 0;
+        bool ok = PtpParseReport(d->L, report, ri->data.hid.dwSizeHid, count, c, n);
+        if (g_iPtpLogLeft > 0) {
+            g_iPtpLogLeft--;
+            wchar_t line[512];
+            int len = swprintf(line, 512, L"[PTP] report id %u, %lu bytes, %s, contact count %d:", report[0],
+                               ri->data.hid.dwSizeHid, ok ? L"parsed" : L"not a touch report", count);
+            for (int i = 0; i < n && len > 0 && len < 440; i++)
+                len += swprintf(line + len, 512 - len, L" [id %d tip %d x %d y %d]", c[i].id, c[i].tip,
+                                (int)(c[i].x * 1000), (int)(c[i].y * 1000));
+            Wh_Log(L"%s", line);
+        }
+        if (!ok || !PtpFrameAdd(d->f, count, c, n)) continue;
+
+        bool was = g_pinch.engaged;
+        int delta = PinchUpdate(g_pinch, d->f.c, d->f.n);
+        if (g_pinch.engaged) {
+            g_dwPinchTick = GetTickCount();
+            if (!was) { g_iPinchSum = 0; Wh_Log(L"[PTP] pinch started, finger distance %d/1000 of the width", (int)(g_pinch.d0 * 1000)); }
+        } else if (was) {
+            Wh_Log(L"[PTP] pinch ended, zoomed by %d wheel units", g_iPinchSum);
+        }
+        if (delta) { g_iPinchSum += delta; OnZoomInput((short)delta, true); }
+    }
+}
+
+// Hide the overlay, replay the event to the app underneath, and re-show it after the double-click
+// time so a second click lands on the app directly and the app sees a real double-click.
+static void ForwardMouse(HWND hwnd, DWORD flags, DWORD data) {
+    HideOverlay();
+    INPUT in = {};
+    in.type = INPUT_MOUSE;
+    in.mi.dwFlags = flags;
+    in.mi.mouseData = data;
+    SendTagged(&in, 1);
+    SetTimer(hwnd, TIMER_RESHOW, GetDoubleClickTime(), NULL);
+}
+
+LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+    case WM_APP_OVERLAY:
+        if (wp && g_bModHeld) ShowOverlay();
+        else if (!wp)         HideOverlay();
+        return 0;
+
+    case WM_APP_TICK:
+        AnimTick();
+        return 0;
+
+    case WM_MOUSEACTIVATE:
+        return MA_NOACTIVATE;
+
+    case WM_SETCURSOR:
+        SetCursor(g_hCursor);
+        return TRUE;
+
+    case WM_DISPLAYCHANGE:
+        g_ptLast.x = -1;
+        return 0;
+
+    // Touchpad two-finger scroll lands here because the overlay covers the screen while the modifier is held.
+    // While a raw-input pinch drives the zoom, drop the wheels the gesture stack synthesizes for the same fingers.
+    case WM_MOUSEWHEEL:
+        if (PinchEngaged()) return 0;
+        if (ModHeld()) OnZoomInput(GET_WHEEL_DELTA_WPARAM(wp), true);
+        else ForwardMouse(hwnd, MOUSEEVENTF_WHEEL, (DWORD)(LONG)GET_WHEEL_DELTA_WPARAM(wp));
+        return 0;
+    case WM_MOUSEHWHEEL:
+        ForwardMouse(hwnd, MOUSEEVENTF_HWHEEL, (DWORD)(LONG)GET_WHEEL_DELTA_WPARAM(wp));
+        return 0;
+
+    case WM_LBUTTONDOWN: ForwardMouse(hwnd, MOUSEEVENTF_LEFTDOWN, 0);   return 0;
+    case WM_RBUTTONDOWN: ForwardMouse(hwnd, MOUSEEVENTF_RIGHTDOWN, 0);  return 0;
+    case WM_MBUTTONDOWN: ForwardMouse(hwnd, MOUSEEVENTF_MIDDLEDOWN, 0); return 0;
+    case WM_LBUTTONUP:   ForwardMouse(hwnd, MOUSEEVENTF_LEFTUP, 0);     return 0;
+    case WM_RBUTTONUP:   ForwardMouse(hwnd, MOUSEEVENTF_RIGHTUP, 0);    return 0;
+    case WM_MBUTTONUP:   ForwardMouse(hwnd, MOUSEEVENTF_MIDDLEUP, 0);   return 0;
+    case WM_XBUTTONDOWN: ForwardMouse(hwnd, MOUSEEVENTF_XDOWN, GET_XBUTTON_WPARAM(wp)); return TRUE;
+    case WM_XBUTTONUP:   ForwardMouse(hwnd, MOUSEEVENTF_XUP, GET_XBUTTON_WPARAM(wp));   return TRUE;
+
+    case WM_INPUT:
+        OnRawInput((HRAWINPUT)lp);
+        return DefWindowProcW(hwnd, msg, wp, lp);  // lets the system free the raw input buffer
+
+    case WM_TIMER:
+        if (wp == TIMER_ANIM) { AnimTick(); return 0; }
+        if (wp == TIMER_GUARD) {
+            if (!ModHeld()) HideOverlay();
+            return 0;
+        }
+        if (wp == TIMER_RESHOW) {
+            if (!ModHeld()) { KillTimer(hwnd, TIMER_RESHOW); return 0; }
+            // Don't cover the screen in the middle of a drag.
+            if (AnyMouseButtonDown()) return 0;
+            KillTimer(hwnd, TIMER_RESHOW);
+            ShowOverlay();
+            return 0;
+        }
+        return DefWindowProcW(hwnd, msg, wp, lp);
+
+    case WM_DESTROY:
+        g_hOverlay = NULL;
+        PostQuitMessage(0);
+        return 0;
+
+    default:
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+}
 
 static DWORD WINAPI ZoomThread(LPVOID) {
-    // 1. Load Magnification API
-    if (!LoadMagnificationAPI() || !g_MagInit()) return 1;
-    g_bMagReady = true;
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
-    // Apply undocumented anti-aliasing filter if available
-    if (g_MagSetSmoothing) {
-        g_MagSetSmoothing(g_iSmooth ? TRUE : FALSE);
+    g_zCur = g_zTgt = 1.0f;
+    g_ptLast.x = -1; g_zLast = 0; g_iWheelAcc = 0;
+    g_bModHeld = g_bModUsed = g_bOverlayShown = g_bPinchCtrl = g_bPinchActive = false;
+    g_pinch = {}; g_nPtp = 0; g_bRawInput = false; g_iPtpLogLeft = PTP_LOG_REPORTS; g_bMagFailLogged = false;
+    LARGE_INTEGER fq; QueryPerformanceFrequency(&fq); g_qpcFreq = fq.QuadPart;
+
+    if (!LoadMagnificationAPI()) { Wh_Log(L"Magnification.dll unavailable: %lu", GetLastError()); return 1; }
+    if (!g_MagInit()) {
+        Wh_Log(L"MagInitialize failed: %lu", GetLastError());
+        FreeLibrary(g_hMagDll); g_hMagDll = NULL;
+        return 1;
     }
 
-    // Pre-warm the API to prevent first-zoom delay hitch
-    g_MagSetFST(1.001f, 0, 0);
+    if (g_MagSetSmoothing) g_MagSetSmoothing(g_bSmooth ? TRUE : FALSE);
+
+    // Pre-warm to avoid a hitch on the first zoom.
+    if (!g_MagSetFST(1.001f, 0, 0)) Wh_Log(L"MagSetFullscreenTransform failed: %lu", GetLastError());
     g_MagSetFST(1.0f, 0, 0);
 
-    // 2. Register window class
-    WNDCLASSW wc = {0};
-    wc.lpfnWndProc  = OverlayWndProc;
-    wc.hInstance     = GetModuleHandle(NULL);
-    wc.lpszClassName = L"ScreenZoom_Overlay_v21";
-    wc.hCursor       = LoadCursorW(NULL, IDC_ARROW);
-    RegisterClassW(&wc);
+    HMODULE hMod = SelfModule();
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc   = OverlayWndProc;
+    wc.hInstance     = hMod;
+    wc.lpszClassName = kOverlayClass;
+    wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+    ATOM cls = RegisterClassW(&wc);
+    if (!cls) Wh_Log(L"RegisterClassW failed: %lu", GetLastError());
 
-    // 3. Create the overlay window
-    //    - WS_EX_LAYERED: allows SetLayeredWindowAttributes for transparency
-    //    - WS_EX_TOPMOST: stays above all windows
-    //    - WS_EX_TOOLWINDOW: doesn't appear in taskbar/Alt+Tab
-    //    - WS_EX_NOACTIVATE: never steals keyboard focus
-    int sx = GetSystemMetrics(SM_XVIRTUALSCREEN);
-    int sy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-    int sw = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-    int sh = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-
-    g_hOverlay = CreateWindowExW(
-        WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-        wc.lpszClassName, NULL, WS_POPUP,
-        sx, sy, sw, sh,   // Start full screen
-        NULL, NULL, wc.hInstance, NULL);
-
-    // 4. Start fully transparent (alpha=0), so mouse passes through
-    SetLayeredWindowAttributes(g_hOverlay, 0, 0, LWA_ALPHA);
-    ShowWindow(g_hOverlay, SW_SHOW);
-
-    // 5. Install system-wide hooks
-    HINSTANCE hInst = GetModuleHandle(NULL);
-    g_hKbdHook   = SetWindowsHookExW(WH_KEYBOARD_LL, LLKbdProc,   hInst, 0);
-    g_hMouseHook = SetWindowsHookExW(WH_MOUSE_LL,    LLMouseProc, hInst, 0);
-
-    // 6. Message loop
-    MSG msg;
-    while (GetMessageW(&msg, NULL, 0, 0)) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
+    if (cls) {
+        // Alpha 1 keeps it invisible but still hit-testable while shown; created hidden.
+        g_hOverlay = CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+            kOverlayClass, NULL, WS_POPUP, 0, 0, 0, 0, NULL, NULL, hMod, NULL);
+        if (!g_hOverlay) Wh_Log(L"CreateWindowExW failed: %lu", GetLastError());
+    }
+    if (g_hOverlay) {
+        SetLayeredWindowAttributes(g_hOverlay, 0, 1, LWA_ALPHA);
+        g_hKbdHook   = SetWindowsHookExW(WH_KEYBOARD_LL, LLKbdProc,   hMod, 0);
+        if (!g_hKbdHook) Wh_Log(L"Keyboard hook failed: %lu", GetLastError());
+        g_hMouseHook = SetWindowsHookExW(WH_MOUSE_LL,    LLMouseProc, hMod, 0);
+        if (!g_hMouseHook) Wh_Log(L"Mouse hook failed: %lu", GetLastError());
+        // Precision touchpad contacts (digitizer page, touch pad usage); pinch needs the overlay to swallow the gesture.
+        if (g_bPinchZoom && g_bTouchpadScroll) {
+            RAWINPUTDEVICE rid = {0x0D, 0x05, RIDEV_INPUTSINK, g_hOverlay};
+            g_bRawInput = RegisterRawInputDevices(&rid, 1, sizeof(rid)) != FALSE;
+            if (!g_bRawInput) Wh_Log(L"[PTP] RegisterRawInputDevices failed: %lu", GetLastError());
+        }
     }
 
-    // 7. Cleanup
-    if (g_uAnimTimer) KillTimer(g_hOverlay, 1);
+    if (g_hKbdHook && g_hMouseHook) {
+        SetEvent(g_hReady);
+        MSG msg;
+        while (GetMessageW(&msg, NULL, 0, 0) > 0) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+
     if (g_hKbdHook)   UnhookWindowsHookEx(g_hKbdHook);
     if (g_hMouseHook) UnhookWindowsHookEx(g_hMouseHook);
-    if (g_hOverlay)   DestroyWindow(g_hOverlay);
-    UnregisterClassW(wc.lpszClassName, wc.hInstance);
+    if (g_bRawInput) {
+        RAWINPUTDEVICE rid = {0x0D, 0x05, RIDEV_REMOVE, NULL};
+        if (!RegisterRawInputDevices(&rid, 1, sizeof(rid))) Wh_Log(L"[PTP] raw input removal failed: %lu", GetLastError());
+        g_bRawInput = false;
+    }
+    if (g_hOverlay)   DestroyWindow(g_hOverlay);  // also kills its timers
+    FreePtpDevices();
+    if (cls)          UnregisterClassW(kOverlayClass, hMod);
 
-    if (g_bMagReady) { g_MagSetFST(1.0f, 0, 0); g_MagUninit(); }
-    if (g_hMagDll) FreeLibrary(g_hMagDll);
+    g_MagSetFST(1.0f, 0, 0);
+    g_MagUninit();
+    FreeLibrary(g_hMagDll);
 
-    g_hOverlay = NULL; g_hKbdHook = NULL; g_hMouseHook = NULL; g_bMagReady = false;
+    g_hOverlay = NULL; g_hKbdHook = NULL; g_hMouseHook = NULL; g_hMagDll = NULL; g_uAnimTimer = 0;
     return 0;
 }
 
-// ============================================================
-//  Settings
-// ============================================================
+static int ClampedIntSetting(PCWSTR name, int lo, int hi) {
+    int v = Wh_GetIntSetting(name);
+    return v < lo ? lo : v > hi ? hi : v;
+}
 
 static void LoadSettings() {
-    PCWSTR k = Wh_GetStringSetting(L"modifierKey");
-    if (k) {
-        if (!wcscmp(k, L"shift")) g_iModVK = VK_SHIFT;
-        else                      g_iModVK = VK_MENU;
-        Wh_FreeStringSetting(k);
-    }
-    int v;
-    v = Wh_GetIntSetting(L"zoomStep");
-    g_fStep = (v >= 5 && v <= 100) ? (1.0f + (float)v / 100.0f) : 1.15f;
-
-    v = Wh_GetIntSetting(L"maxZoom");
-    g_fMaxZoom = (v >= 2 && v <= 50) ? (float)v : 20.0f;
-
-    v = Wh_GetIntSetting(L"animSpeed");
-    g_fLerp = (v >= 5 && v <= 100) ? ((float)v / 100.0f) : 0.45f;
-
-    g_iSmooth = Wh_GetIntSetting(L"smoothEdges");
-    if (g_iSmooth != 0 && g_iSmooth != 1) g_iSmooth = 1;
-
-    g_iSnap = Wh_GetIntSetting(L"integerSnap");
-    if (g_iSnap != 0 && g_iSnap != 1) g_iSnap = 0;
+    auto k = WindhawkUtils::StringSetting::make(L"modifierKey");
+    g_iModVK = !wcscmp(k, L"shift") ? VK_SHIFT : !wcscmp(k, L"win") ? VK_LWIN : VK_MENU;
+    g_fStep    = 1.0f + (float)ClampedIntSetting(L"zoomStep", 5, 100) / 100.0f;
+    g_fMaxZoom = (float)ClampedIntSetting(L"maxZoom", 2, 50);
+    g_fLerp    = (float)ClampedIntSetting(L"animSpeed", 5, 100) / 100.0f;
+    g_bSmooth  = Wh_GetIntSetting(L"smoothEdges") != 0;
+    g_bSnap    = Wh_GetIntSetting(L"integerSnap") != 0;
+    g_bPinchZoom      = Wh_GetIntSetting(L"pinchZoom") != 0;
+    g_bTouchpadScroll = Wh_GetIntSetting(L"touchpadScroll") != 0;
 }
 
-// ============================================================
-//  Windhawk entry points
-// ============================================================
+static void StopZoomThread() {
+    if (!g_hThread) return;
+    if (g_hOverlay) PostMessageW(g_hOverlay, WM_CLOSE, 0, 0);
+    WaitForSingleObject(g_hThread, INFINITE);
+    CloseHandle(g_hThread);
+    CloseHandle(g_hReady);
+    g_hThread = NULL; g_hReady = NULL;
+}
+
+// Returns once the thread is running its message loop (overlay + hooks in place) or has failed and exited.
+static bool StartZoomThread() {
+    g_hReady = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!g_hReady) { Wh_Log(L"CreateEvent failed: %lu", GetLastError()); return false; }
+    g_hThread = CreateThread(NULL, 0, ZoomThread, NULL, 0, NULL);
+    if (!g_hThread) {
+        Wh_Log(L"CreateThread failed: %lu", GetLastError());
+        CloseHandle(g_hReady); g_hReady = NULL;
+        return false;
+    }
+    HANDLE h[2] = {g_hReady, g_hThread};
+    if (WaitForMultipleObjects(2, h, FALSE, INFINITE) == WAIT_OBJECT_0) return true;
+    StopZoomThread();
+    return false;
+}
+
+BOOL WhTool_ModInit() {
+    LoadSettings();
+    return StartZoomThread() ? TRUE : FALSE;
+}
+
+void WhTool_ModUninit() {
+    StopZoomThread();
+}
+
+void WhTool_ModSettingsChanged() {
+    StopZoomThread();
+    LoadSettings();
+    if (!StartZoomThread()) Wh_Log(L"Restart after settings change failed");
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Windhawk tool mod implementation for mods which don't need to inject to other
+// processes or hook other functions. Context:
+// https://github.com/ramensoftware/windhawk/wiki/Mods-as-tools:-Running-mods-in-a-dedicated-process
+//
+// The mod will load and run in a dedicated windhawk.exe process.
+//
+// Paste the code below as part of the mod code, and use these callbacks:
+// * WhTool_ModInit
+// * WhTool_ModSettingsChanged
+// * WhTool_ModUninit
+//
+// Currently, other callbacks are not supported.
+
+bool g_isToolModProcessLauncher;
+HANDLE g_toolModProcessMutex;
+
+void WINAPI EntryPoint_Hook() {
+    Wh_Log(L">");
+    ExitThread(0);
+}
 
 BOOL Wh_ModInit() {
-    LoadSettings();
-    SetBitmapSmoothing(g_iSmooth);
-    g_hThread = CreateThread(NULL, 0, ZoomThread, NULL, 0, &g_dwThreadId);
-    return g_hThread ? TRUE : FALSE;
+    DWORD sessionId;
+    if (ProcessIdToSessionId(GetCurrentProcessId(), &sessionId) &&
+        sessionId == 0) {
+        return FALSE;
+    }
+
+    bool isExcluded = false;
+    bool isToolModProcess = false;
+    bool isCurrentToolModProcess = false;
+    int argc;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLine(), &argc);
+    if (!argv) {
+        Wh_Log(L"CommandLineToArgvW failed");
+        return FALSE;
+    }
+
+    for (int i = 1; i < argc; i++) {
+        if (wcscmp(argv[i], L"-service") == 0 ||
+            wcscmp(argv[i], L"-service-start") == 0 ||
+            wcscmp(argv[i], L"-service-stop") == 0) {
+            isExcluded = true;
+            break;
+        }
+    }
+
+    for (int i = 1; i < argc - 1; i++) {
+        if (wcscmp(argv[i], L"-tool-mod") == 0) {
+            isToolModProcess = true;
+            if (wcscmp(argv[i + 1], WH_MOD_ID) == 0) {
+                isCurrentToolModProcess = true;
+            }
+            break;
+        }
+    }
+
+    LocalFree(argv);
+
+    if (isExcluded) {
+        return FALSE;
+    }
+
+    if (isCurrentToolModProcess) {
+        g_toolModProcessMutex =
+            CreateMutex(nullptr, TRUE, L"windhawk-tool-mod_" WH_MOD_ID);
+        if (!g_toolModProcessMutex) {
+            Wh_Log(L"CreateMutex failed");
+            ExitProcess(1);
+        }
+
+        if (GetLastError() == ERROR_ALREADY_EXISTS) {
+            Wh_Log(L"Tool mod already running (%s)", WH_MOD_ID);
+            ExitProcess(1);
+        }
+
+        if (!WhTool_ModInit()) {
+            ExitProcess(1);
+        }
+
+        IMAGE_DOS_HEADER* dosHeader =
+            (IMAGE_DOS_HEADER*)GetModuleHandle(nullptr);
+        IMAGE_NT_HEADERS* ntHeaders =
+            (IMAGE_NT_HEADERS*)((BYTE*)dosHeader + dosHeader->e_lfanew);
+
+        DWORD entryPointRVA = ntHeaders->OptionalHeader.AddressOfEntryPoint;
+        void* entryPoint = (BYTE*)dosHeader + entryPointRVA;
+
+        Wh_SetFunctionHook(entryPoint, (void*)EntryPoint_Hook, nullptr);
+        return TRUE;
+    }
+
+    if (isToolModProcess) {
+        return FALSE;
+    }
+
+    g_isToolModProcessLauncher = true;
+    return TRUE;
 }
 
-void Wh_ModUninit() {
-    if (g_dwThreadId) {
-        PostThreadMessage(g_dwThreadId, WM_QUIT, 0, 0);
-        if (WaitForSingleObject(g_hThread, 3000) == WAIT_TIMEOUT)
-            TerminateThread(g_hThread, 0);
-        CloseHandle(g_hThread);
-        g_dwThreadId = 0; g_hThread = NULL;
+void Wh_ModAfterInit() {
+    if (!g_isToolModProcessLauncher) {
+        return;
     }
+
+    WCHAR currentProcessPath[MAX_PATH];
+    switch (GetModuleFileName(nullptr, currentProcessPath,
+                              ARRAYSIZE(currentProcessPath))) {
+        case 0:
+        case ARRAYSIZE(currentProcessPath):
+            Wh_Log(L"GetModuleFileName failed");
+            return;
+    }
+
+    WCHAR
+    commandLine[MAX_PATH + 2 +
+                (sizeof(L" -tool-mod \"" WH_MOD_ID "\"") / sizeof(WCHAR)) - 1];
+    swprintf_s(commandLine, L"\"%s\" -tool-mod \"%s\"", currentProcessPath,
+               WH_MOD_ID);
+
+    HMODULE kernelModule = GetModuleHandle(L"kernelbase.dll");
+    if (!kernelModule) {
+        kernelModule = GetModuleHandle(L"kernel32.dll");
+        if (!kernelModule) {
+            Wh_Log(L"No kernelbase.dll/kernel32.dll");
+            return;
+        }
+    }
+
+    using CreateProcessInternalW_t = BOOL(WINAPI*)(
+        HANDLE hUserToken, LPCWSTR lpApplicationName, LPWSTR lpCommandLine,
+        LPSECURITY_ATTRIBUTES lpProcessAttributes,
+        LPSECURITY_ATTRIBUTES lpThreadAttributes, WINBOOL bInheritHandles,
+        DWORD dwCreationFlags, LPVOID lpEnvironment, LPCWSTR lpCurrentDirectory,
+        LPSTARTUPINFOW lpStartupInfo,
+        LPPROCESS_INFORMATION lpProcessInformation,
+        PHANDLE hRestrictedUserToken);
+    CreateProcessInternalW_t pCreateProcessInternalW =
+        (CreateProcessInternalW_t)GetProcAddress(kernelModule,
+                                                 "CreateProcessInternalW");
+    if (!pCreateProcessInternalW) {
+        Wh_Log(L"No CreateProcessInternalW");
+        return;
+    }
+
+    STARTUPINFO si{
+        .cb = sizeof(STARTUPINFO),
+        .dwFlags = STARTF_FORCEOFFFEEDBACK,
+    };
+    PROCESS_INFORMATION pi;
+    if (!pCreateProcessInternalW(nullptr, currentProcessPath, commandLine,
+                                 nullptr, nullptr, FALSE, NORMAL_PRIORITY_CLASS,
+                                 nullptr, nullptr, &si, &pi, nullptr)) {
+        Wh_Log(L"CreateProcess failed");
+        return;
+    }
+
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
 }
 
 void Wh_ModSettingsChanged() {
-    LoadSettings();
-    SetBitmapSmoothing(g_iSmooth);
-    Wh_ModUninit();
-    g_zCur = 1.0f; g_zTgt = 1.0f;
-    g_hThread = CreateThread(NULL, 0, ZoomThread, NULL, 0, &g_dwThreadId);
+    if (g_isToolModProcessLauncher) {
+        return;
+    }
+
+    WhTool_ModSettingsChanged();
+}
+
+void Wh_ModUninit() {
+    if (g_isToolModProcessLauncher) {
+        return;
+    }
+
+    WhTool_ModUninit();
+    ExitProcess(0);
 }
